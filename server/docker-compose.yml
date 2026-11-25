@@ -1,0 +1,16 @@
+# Локальна PostgreSQL для розробки: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    container_name: smakolyky-db
+    environment:
+      POSTGRES_DB: smakolyky
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - smakolyky-db-data:/var/lib/postgresql/data
+
+volumes:
+  smakolyky-db-data:
