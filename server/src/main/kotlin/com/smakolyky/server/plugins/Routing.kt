@@ -18,7 +18,7 @@ fun Application.configureRouting(services: Services) {
 
         authRoutes(services.auth)
         favoritesRoutes(services.favorites)
-        ratingsRoutes()
-        shoppingRoutes()
+        ratingsRoutes(services.ratings)
+        shoppingRoutes(services.shopping)
     }
 }

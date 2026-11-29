@@ -13,12 +13,6 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
-import kotlinx.serialization.Serializable
-
-@Serializable
-data class NotImplementedResponse(
-    val message: String = "Not implemented yet",
-)
 
 fun Route.authRoutes(authService: AuthService) {
     route("/auth") {
