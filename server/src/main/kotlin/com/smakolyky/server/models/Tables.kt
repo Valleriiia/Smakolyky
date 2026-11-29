@@ -15,7 +15,7 @@ object Users : Table("users") {
 
 object Recipes : Table("recipes") {
     val id = long("id").autoIncrement()
-    val externalId = varchar("external_id", 50).nullable()
+    val externalId = varchar("external_id", 50).nullable().uniqueIndex()
     val title = varchar("title", 255)
     val imageUrl = varchar("image_url", 500).nullable()
     val videoUrl = varchar("video_url", 500).nullable()

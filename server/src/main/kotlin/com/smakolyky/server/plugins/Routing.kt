@@ -17,7 +17,7 @@ fun Application.configureRouting(services: Services) {
         get("/health") { call.respondText("OK", status = HttpStatusCode.OK) }
 
         authRoutes(services.auth)
-        favoritesRoutes()
+        favoritesRoutes(services.favorites)
         ratingsRoutes()
         shoppingRoutes()
     }
