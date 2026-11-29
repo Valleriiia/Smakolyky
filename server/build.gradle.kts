@@ -13,6 +13,7 @@ version = "0.1.0"
 
 application {
     mainClass.set("com.smakolyky.server.ApplicationKt")
+    applicationDefaultJvmArgs = listOf("-Duser.timezone=UTC")
 }
 
 repositories {
@@ -26,6 +27,8 @@ dependencies {
     implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:$ktorVersion")
     implementation("io.ktor:ktor-server-call-logging-jvm:$ktorVersion")
     implementation("io.ktor:ktor-server-status-pages-jvm:$ktorVersion")
+    implementation("io.ktor:ktor-server-auth-jvm:$ktorVersion")
+    implementation("io.ktor:ktor-server-auth-jwt-jvm:$ktorVersion")
 
     implementation("org.jetbrains.exposed:exposed-core:$exposedVersion")
     implementation("org.jetbrains.exposed:exposed-dao:$exposedVersion")
