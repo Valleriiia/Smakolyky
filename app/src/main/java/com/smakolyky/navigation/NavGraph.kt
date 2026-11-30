@@ -1,8 +1,6 @@
 package com.smakolyky.navigation
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -10,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.smakolyky.ui.screens.favorites.FavoritesScreen
 import com.smakolyky.ui.screens.home.HomeScreen
+import com.smakolyky.ui.screens.profile.ProfileScreen
 import com.smakolyky.ui.screens.recipedetails.RecipeDetailsScreen
 import com.smakolyky.ui.screens.search.SearchScreen
 import com.smakolyky.ui.screens.shopping.ShoppingListScreen
@@ -40,12 +39,7 @@ fun NavGraph(navController: NavHostController) {
         }
 
         composable(Screen.Profile.route) {
-            androidx.compose.material3.Text(
-                text = "Профіль (авторизація з'явиться пізніше)",
-                modifier =
-                    androidx.compose.ui.Modifier
-                        .padding(16.dp),
-            )
+            ProfileScreen()
         }
 
         composable(
