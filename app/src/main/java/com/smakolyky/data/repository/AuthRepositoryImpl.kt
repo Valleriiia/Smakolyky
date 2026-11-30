@@ -1,5 +1,7 @@
 package com.smakolyky.data.repository
 
+import com.smakolyky.data.local.dao.FavoriteDao
+import com.smakolyky.data.local.dao.ShoppingDao
 import com.smakolyky.data.remote.backend.BackendApi
 import com.smakolyky.data.remote.backend.dto.AuthResponseDto
 import com.smakolyky.data.remote.backend.dto.ErrorDto
@@ -23,6 +25,8 @@ class AuthRepositoryImpl
         private val api: BackendApi,
         private val storage: SessionStorage,
         private val json: Json,
+        private val favoriteDao: FavoriteDao,
+        private val shoppingDao: ShoppingDao,
     ) : AuthRepository {
         override val session: Flow<Session?> = storage.session
 
@@ -37,8 +41,12 @@ class AuthRepositoryImpl
             displayName: String?,
         ): Result<Unit> = authenticate { api.register(RegisterRequestDto(email, password, displayName)) }
 
+        // Улюблені й список покупок належать акаунту, тому після виходу локальні копії очищаються:
+        // інакше наступний користувач цього пристрою отримав би чужі дані у своєму акаунті
         override suspend fun logout() {
             storage.clear()
+            favoriteDao.deleteAll()
+            shoppingDao.deleteAll()
         }
 
         // Помилки перетворюються на зрозумілі користувачу повідомлення, а не на аварійне завершення

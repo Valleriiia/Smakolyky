@@ -16,4 +16,6 @@ interface ShoppingRepository {
     suspend fun addFromRecipe(recipe: Recipe)
     suspend fun toggleChecked(item: ShoppingItem)
     suspend fun clearChecked()
+
+    suspend fun sync()
 }

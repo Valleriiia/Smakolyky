@@ -22,6 +22,9 @@ interface ShoppingDao {
     @Query("SELECT * FROM shopping_items WHERE userId = :userId ORDER BY recipeTitle, addedAt")
     fun observeAll(userId: String = "local"): Flow<List<ShoppingItemEntity>>
 
+    @Query("DELETE FROM shopping_items")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM shopping_items WHERE userId = :userId AND isChecked = 1")
     suspend fun deleteChecked(userId: String = "local")
 }

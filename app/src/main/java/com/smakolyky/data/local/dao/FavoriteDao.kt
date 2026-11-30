@@ -26,6 +26,9 @@ interface FavoriteDao {
         userId: String = "local",
     ): Flow<Boolean>
 
+    @Query("DELETE FROM favorites")
+    suspend fun deleteAll()
+
     @Transaction
     @Query(
         """
