@@ -9,6 +9,8 @@ import com.smakolyky.domain.repository.FavoritesRepository
 import com.smakolyky.domain.repository.RecipeRepository
 import com.smakolyky.domain.repository.ShoppingRepository
 import com.smakolyky.navigation.Screen
+import com.smakolyky.util.DEFAULT_SERVINGS
+import com.smakolyky.util.scaleMeasure
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -54,8 +56,14 @@ class RecipeDetailsViewModel
             viewModelScope.launch { favoritesRepository.toggleFavorite(recipe) }
         }
 
-        fun addToShoppingList() {
+        // У список покупок потрапляють кількості, перераховані на обране число порцій
+        fun addToShoppingList(servings: Int) {
             val recipe = (_uiState.value as? UiState.Success)?.data ?: return
-            viewModelScope.launch { shoppingRepository.addFromRecipe(recipe) }
+            val factor = servings / (recipe.servings ?: DEFAULT_SERVINGS).toDouble()
+            val scaled =
+                recipe.copy(
+                    ingredients = recipe.ingredients.map { it.copy(measure = scaleMeasure(it.measure, factor)) },
+                )
+            viewModelScope.launch { shoppingRepository.addFromRecipe(scaled) }
         }
     }

@@ -2,6 +2,8 @@ package com.smakolyky.ui.screens.recipedetails
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -9,10 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,9 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.smakolyky.common.UiState
+import com.smakolyky.util.DEFAULT_SERVINGS
 import com.smakolyky.util.YoutubeUtil
+import com.smakolyky.util.scaleMeasure
 
 private val TABS = listOf("Інгредієнти", "Кроки", "Відео")
+
+private const val MIN_SERVINGS = 1
+private const val MAX_SERVINGS = 20
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,79 +100,121 @@ fun RecipeDetailsScreen(
 
             is UiState.Success -> {
                 val recipe = s.data
-                Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-                    AsyncImage(
-                        model = recipe.imageUrl,
-                        contentDescription = recipe.title,
-                        modifier = Modifier.fillMaxWidth().height(200.dp),
-                    )
-                    Button(
-                        onClick = { onStartCooking(recipe.id) },
-                        enabled = recipe.steps.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                    ) { Text("Почати готувати") }
-                    OutlinedButton(
-                        onClick = { viewModel.addToShoppingList() },
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    ) { Text("Додати інгредієнти у список покупок") }
+                val baseServings = recipe.servings ?: DEFAULT_SERVINGS
+                var servings by rememberSaveable(recipe.id) { mutableIntStateOf(baseServings) }
+                val factor = servings / baseServings.toDouble()
 
-                    TabRow(selectedTabIndex = selectedTab) {
-                        TABS.forEachIndexed { index, title ->
-                            Tab(
-                                selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                text = { Text(title) },
-                            )
+                LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
+                    item {
+                        AsyncImage(
+                            model = recipe.imageUrl,
+                            contentDescription = recipe.title,
+                            modifier = Modifier.fillMaxWidth().height(200.dp),
+                        )
+                        Button(
+                            onClick = { onStartCooking(recipe.id) },
+                            enabled = recipe.steps.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                        ) { Text("Почати готувати") }
+                        OutlinedButton(
+                            onClick = { viewModel.addToShoppingList(servings) },
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        ) { Text("Додати інгредієнти у список покупок") }
+
+                        TabRow(selectedTabIndex = selectedTab) {
+                            TABS.forEachIndexed { index, title ->
+                                Tab(
+                                    selected = selectedTab == index,
+                                    onClick = { selectedTab = index },
+                                    text = { Text(title) },
+                                )
+                            }
                         }
                     }
 
                     when (selectedTab) {
                         0 -> {
-                            LazyColumn {
-                                items(recipe.ingredients) { ingredient ->
-                                    Text(
-                                        "• ${ingredient.name} — ${ingredient.measure}",
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                    )
-                                }
+                            item {
+                                ServingsSelector(
+                                    servings = servings,
+                                    isEstimated = recipe.servings == null,
+                                    onChange = { servings = it },
+                                )
+                            }
+                            items(recipe.ingredients) { ingredient ->
+                                Text(
+                                    "• ${ingredient.name} — ${scaleMeasure(ingredient.measure, factor)}",
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
                             }
                         }
 
                         1 -> {
-                            LazyColumn {
-                                items(recipe.steps) { step ->
-                                    Text(
-                                        "${step.stepNumber}. ${step.description}",
-                                        modifier = Modifier.padding(16.dp),
-                                    )
-                                }
+                            items(recipe.steps) { step ->
+                                Text(
+                                    "${step.stepNumber}. ${step.description}",
+                                    modifier = Modifier.padding(16.dp),
+                                )
                             }
                         }
 
                         else -> {
-                            val videoUrl = recipe.videoUrl
-                            if (videoUrl == null) {
-                                Text("Для цього рецепта немає відео", modifier = Modifier.padding(16.dp))
-                            } else {
-                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                                    AsyncImage(
-                                        model = YoutubeUtil.thumbnailUrl(videoUrl),
-                                        contentDescription = "Прев'ю відео",
-                                        modifier = Modifier.fillMaxWidth().height(200.dp),
-                                    )
-                                    Button(
-                                        onClick = { YoutubeUtil.openVideo(context, videoUrl) },
-                                        modifier = Modifier.align(Alignment.Center),
-                                    ) {
-                                        Icon(Icons.Default.PlayArrow, contentDescription = null)
-                                        Text(" Дивитись на YouTube")
+                            item {
+                                val videoUrl = recipe.videoUrl
+                                if (videoUrl == null) {
+                                    Text("Для цього рецепта немає відео", modifier = Modifier.padding(16.dp))
+                                } else {
+                                    Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                                        AsyncImage(
+                                            model = YoutubeUtil.thumbnailUrl(videoUrl),
+                                            contentDescription = "Прев'ю відео",
+                                            modifier = Modifier.fillMaxWidth().height(200.dp),
+                                        )
+                                        Button(
+                                            onClick = { YoutubeUtil.openVideo(context, videoUrl) },
+                                            modifier = Modifier.align(Alignment.Center),
+                                        ) {
+                                            Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                            Text(" Дивитись на YouTube")
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+
+                    item {
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ServingsSelector(
+    servings: Int,
+    isEstimated: Boolean,
+    onChange: (Int) -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Порцій:", style = MaterialTheme.typography.titleMedium)
+            IconButton(onClick = { onChange((servings - 1).coerceAtLeast(MIN_SERVINGS)) }, enabled = servings > MIN_SERVINGS) {
+                Icon(Icons.Default.Remove, contentDescription = "Менше порцій")
+            }
+            Text("$servings", style = MaterialTheme.typography.titleMedium)
+            IconButton(onClick = { onChange((servings + 1).coerceAtMost(MAX_SERVINGS)) }, enabled = servings < MAX_SERVINGS) {
+                Icon(Icons.Default.Add, contentDescription = "Більше порцій")
+            }
+        }
+        // Джерело не вказує кількість порцій, тож користувач має знати, від чого рахується пропорція
+        if (isEstimated) {
+            Text(
+                "Кількість порцій у рецепті не вказана, за основу взято $DEFAULT_SERVINGS",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
