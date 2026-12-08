@@ -11,4 +11,9 @@ sealed class Screen(val route: String) {
         fun createRoute(recipeId: String) = "recipe/$recipeId"
         const val ARG_RECIPE_ID = "recipeId"
     }
+
+    data object Cooking : Screen("cooking/{recipeId}") {
+        fun createRoute(recipeId: String) = "cooking/$recipeId"
+        const val ARG_RECIPE_ID = "recipeId"
+    }
 }

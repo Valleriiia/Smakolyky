@@ -6,6 +6,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.smakolyky.ui.screens.cooking.CookingScreen
 import com.smakolyky.ui.screens.favorites.FavoritesScreen
 import com.smakolyky.ui.screens.home.HomeScreen
 import com.smakolyky.ui.screens.profile.ProfileScreen
@@ -46,7 +47,17 @@ fun NavGraph(navController: NavHostController) {
             route = Screen.RecipeDetails.route,
             arguments = listOf(navArgument(Screen.RecipeDetails.ARG_RECIPE_ID) { type = NavType.StringType }),
         ) {
-            RecipeDetailsScreen(onBack = { navController.popBackStack() })
+            RecipeDetailsScreen(
+                onBack = { navController.popBackStack() },
+                onStartCooking = { id -> navController.navigate(Screen.Cooking.createRoute(id)) },
+            )
+        }
+
+        composable(
+            route = Screen.Cooking.route,
+            arguments = listOf(navArgument(Screen.Cooking.ARG_RECIPE_ID) { type = NavType.StringType }),
+        ) {
+            CookingScreen(onBack = { navController.popBackStack() })
         }
     }
 }

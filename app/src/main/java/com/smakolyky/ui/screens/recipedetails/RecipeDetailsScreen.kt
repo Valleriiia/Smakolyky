@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -45,6 +46,7 @@ private val TABS = listOf("Інгредієнти", "Кроки", "Відео")
 @Composable
 fun RecipeDetailsScreen(
     onBack: () -> Unit,
+    onStartCooking: (String) -> Unit,
     viewModel: RecipeDetailsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -95,6 +97,11 @@ fun RecipeDetailsScreen(
                         modifier = Modifier.fillMaxWidth().height(200.dp),
                     )
                     Button(
+                        onClick = { onStartCooking(recipe.id) },
+                        enabled = recipe.steps.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                    ) { Text("Почати готувати") }
+                    OutlinedButton(
                         onClick = { viewModel.addToShoppingList() },
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                     ) { Text("Додати інгредієнти у список покупок") }
