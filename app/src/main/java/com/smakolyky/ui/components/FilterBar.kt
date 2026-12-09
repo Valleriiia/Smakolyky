@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.smakolyky.domain.model.Category
+import com.smakolyky.util.categoryNameUk
 
 @Composable
 fun FilterBar(
@@ -28,7 +29,7 @@ fun FilterBar(
             FilterChip(
                 selected = isSelected,
                 onClick = { onCategorySelected(if (isSelected) null else category.name) },
-                label = { androidx.compose.material3.Text(category.name) },
+                label = { androidx.compose.material3.Text(categoryNameUk(category.name)) },
             )
         }
     }

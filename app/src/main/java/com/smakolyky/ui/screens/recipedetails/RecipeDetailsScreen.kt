@@ -48,6 +48,8 @@ import coil.compose.AsyncImage
 import com.smakolyky.common.UiState
 import com.smakolyky.util.DEFAULT_SERVINGS
 import com.smakolyky.util.YoutubeUtil
+import com.smakolyky.util.areaNameUk
+import com.smakolyky.util.categoryNameUk
 import com.smakolyky.util.scaleMeasure
 
 private val TABS = listOf("Інгредієнти", "Кроки", "Відео", "Відгуки")
@@ -127,6 +129,12 @@ fun RecipeDetailsScreen(
                             contentDescription = recipe.title,
                             modifier = Modifier.fillMaxWidth().height(200.dp),
                         )
+                        val subtitle =
+                            listOfNotNull(recipe.category?.let(::categoryNameUk), recipe.area?.let(::areaNameUk))
+                                .joinToString(" · ")
+                        if (subtitle.isNotEmpty()) {
+                            Text(subtitle, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+                        }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
