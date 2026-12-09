@@ -1,5 +1,6 @@
 package com.smakolyky.ui.screens.recipedetails
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,9 +31,11 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,7 +50,7 @@ import com.smakolyky.util.DEFAULT_SERVINGS
 import com.smakolyky.util.YoutubeUtil
 import com.smakolyky.util.scaleMeasure
 
-private val TABS = listOf("Інгредієнти", "Кроки", "Відео")
+private val TABS = listOf("Інгредієнти", "Кроки", "Відео", "Відгуки")
 
 private const val MIN_SERVINGS = 1
 private const val MAX_SERVINGS = 20
@@ -57,10 +60,13 @@ private const val MAX_SERVINGS = 20
 fun RecipeDetailsScreen(
     onBack: () -> Unit,
     onStartCooking: (String) -> Unit,
+    onLoginRequested: () -> Unit,
     viewModel: RecipeDetailsViewModel = hiltViewModel(),
+    reviewsViewModel: ReviewsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
     val isFavorite by viewModel.isFavorite.collectAsState()
+    val reviewsState by reviewsViewModel.state.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
 
@@ -102,7 +108,17 @@ fun RecipeDetailsScreen(
                 val recipe = s.data
                 val baseServings = recipe.servings ?: DEFAULT_SERVINGS
                 var servings by rememberSaveable(recipe.id) { mutableIntStateOf(baseServings) }
+                var reviewScore by rememberSaveable(recipe.id) { mutableIntStateOf(0) }
+                var reviewComment by rememberSaveable(recipe.id) { mutableStateOf("") }
                 val factor = servings / baseServings.toDouble()
+
+                LaunchedEffect(reviewsState.submitted) {
+                    if (reviewsState.submitted) {
+                        reviewScore = 0
+                        reviewComment = ""
+                        reviewsViewModel.onSubmittedHandled()
+                    }
+                }
 
                 LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
                     item {
@@ -111,15 +127,20 @@ fun RecipeDetailsScreen(
                             contentDescription = recipe.title,
                             modifier = Modifier.fillMaxWidth().height(200.dp),
                         )
-                        Button(
-                            onClick = { onStartCooking(recipe.id) },
-                            enabled = recipe.steps.isNotEmpty(),
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                        ) { Text("Почати готувати") }
-                        OutlinedButton(
-                            onClick = { viewModel.addToShoppingList(servings) },
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        ) { Text("Додати інгредієнти у список покупок") }
+                        ) {
+                            Button(
+                                onClick = { onStartCooking(recipe.id) },
+                                enabled = recipe.steps.isNotEmpty(),
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Готувати") }
+                            OutlinedButton(
+                                onClick = { viewModel.addToShoppingList(servings) },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("У покупки") }
+                        }
 
                         TabRow(selectedTabIndex = selectedTab) {
                             TABS.forEachIndexed { index, title ->
@@ -158,7 +179,7 @@ fun RecipeDetailsScreen(
                             }
                         }
 
-                        else -> {
+                        2 -> {
                             item {
                                 val videoUrl = recipe.videoUrl
                                 if (videoUrl == null) {
@@ -180,6 +201,19 @@ fun RecipeDetailsScreen(
                                     }
                                 }
                             }
+                        }
+
+                        else -> {
+                            reviewsTabItems(
+                                state = reviewsState,
+                                score = reviewScore,
+                                comment = reviewComment,
+                                onScoreChange = { reviewScore = it },
+                                onCommentChange = { reviewComment = it },
+                                onSubmit = { reviewsViewModel.submit(recipe, reviewScore, reviewComment) },
+                                onRetry = reviewsViewModel::load,
+                                onLoginRequested = onLoginRequested,
+                            )
                         }
                     }
 

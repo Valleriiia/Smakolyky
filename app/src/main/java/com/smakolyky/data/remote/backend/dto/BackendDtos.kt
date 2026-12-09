@@ -76,3 +76,26 @@ data class ShoppingItemDto(
     val isChecked: Boolean = false,
     val addedAt: String,
 )
+
+@Serializable
+data class RatingRequestDto(
+    val recipe: RecipeSnapshotDto,
+    val score: Int,
+    val comment: String? = null,
+)
+
+@Serializable
+data class RatingDto(
+    val userName: String,
+    val score: Int,
+    val comment: String? = null,
+    val createdAt: String,
+)
+
+@Serializable
+data class RatingsSummaryDto(
+    val recipeExternalId: String,
+    val average: Double,
+    val count: Int,
+    val ratings: List<RatingDto>,
+)

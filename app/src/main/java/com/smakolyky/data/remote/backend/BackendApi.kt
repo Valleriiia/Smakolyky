@@ -5,6 +5,8 @@ import com.smakolyky.data.remote.backend.dto.FavoriteDto
 import com.smakolyky.data.remote.backend.dto.FavoriteRequestDto
 import com.smakolyky.data.remote.backend.dto.LoginRequestDto
 import com.smakolyky.data.remote.backend.dto.RegisterRequestDto
+import com.smakolyky.data.remote.backend.dto.RatingRequestDto
+import com.smakolyky.data.remote.backend.dto.RatingsSummaryDto
 import com.smakolyky.data.remote.backend.dto.ReplaceShoppingRequestDto
 import com.smakolyky.data.remote.backend.dto.ShoppingItemDto
 import retrofit2.Response
@@ -47,4 +49,14 @@ interface BackendApi {
     suspend fun replaceShopping(
         @Body body: ReplaceShoppingRequestDto,
     ): List<ShoppingItemDto>
+
+    @GET("ratings/{recipeId}")
+    suspend fun getRatings(
+        @Path("recipeId") recipeId: String,
+    ): RatingsSummaryDto
+
+    @POST("ratings")
+    suspend fun postRating(
+        @Body body: RatingRequestDto,
+    ): RatingsSummaryDto
 }

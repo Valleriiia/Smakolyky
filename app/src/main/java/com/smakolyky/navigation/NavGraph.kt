@@ -50,6 +50,7 @@ fun NavGraph(navController: NavHostController) {
             RecipeDetailsScreen(
                 onBack = { navController.popBackStack() },
                 onStartCooking = { id -> navController.navigate(Screen.Cooking.createRoute(id)) },
+                onLoginRequested = { navController.navigate(Screen.Profile.route) },
             )
         }
 

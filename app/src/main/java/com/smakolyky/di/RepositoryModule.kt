@@ -2,10 +2,12 @@ package com.smakolyky.di
 
 import com.smakolyky.data.repository.AuthRepositoryImpl
 import com.smakolyky.data.repository.FavoritesRepositoryImpl
+import com.smakolyky.data.repository.RatingRepositoryImpl
 import com.smakolyky.data.repository.RecipeRepositoryImpl
 import com.smakolyky.data.repository.ShoppingRepositoryImpl
 import com.smakolyky.domain.repository.AuthRepository
 import com.smakolyky.domain.repository.FavoritesRepository
+import com.smakolyky.domain.repository.RatingRepository
 import com.smakolyky.domain.repository.RecipeRepository
 import com.smakolyky.domain.repository.ShoppingRepository
 import dagger.Binds
@@ -33,4 +35,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindAuthRepository(impl: AuthRepositoryImpl): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRatingRepository(impl: RatingRepositoryImpl): RatingRepository
 }
