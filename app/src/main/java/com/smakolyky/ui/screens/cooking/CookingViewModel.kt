@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.smakolyky.common.UiState
 import com.smakolyky.domain.model.RecipeStep
 import com.smakolyky.domain.repository.RecipeRepository
+import com.smakolyky.domain.repository.TranslationRepository
 import com.smakolyky.navigation.Screen
+import com.smakolyky.util.parseStepDurationSeconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -16,14 +18,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+// durations[i] — тривалість i-го кроку в секундах, знайдена в англійському тексті (або null)
 data class CookingData(
     val title: String,
     val steps: List<RecipeStep>,
+    val durations: List<Int?>,
 )
 
 data class TimerState(
@@ -45,6 +50,7 @@ class CookingViewModel
     @Inject
     constructor(
         private val repository: RecipeRepository,
+        private val translation: TranslationRepository,
         savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         private val recipeId: String = checkNotNull(savedStateHandle[Screen.Cooking.ARG_RECIPE_ID])
@@ -74,7 +80,17 @@ class CookingViewModel
                             when {
                                 recipe == null -> UiState.Error("Рецепт не знайдено")
                                 recipe.steps.isEmpty() -> UiState.Error("У цього рецепта немає кроків приготування")
-                                else -> UiState.Success(CookingData(recipe.title, recipe.steps))
+                                else -> {
+                                    // Час шукається в англійському оригіналі: у перекладеному тексті шаблони вже не спрацюють
+                                    val durations = recipe.steps.map { parseStepDurationSeconds(it.description) }
+                                    val shown =
+                                        if (translation.isUkrainian.first()) {
+                                            translation.translate(recipe).getOrNull() ?: recipe
+                                        } else {
+                                            recipe
+                                        }
+                                    UiState.Success(CookingData(shown.title, shown.steps, durations))
+                                }
                             }
                     }
             }

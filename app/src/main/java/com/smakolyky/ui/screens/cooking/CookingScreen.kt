@@ -37,7 +37,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.smakolyky.common.UiState
 import com.smakolyky.domain.model.RecipeStep
 import com.smakolyky.util.AlarmPlayer
-import com.smakolyky.util.parseStepDurationSeconds
 
 private val PRESET_SECONDS = listOf(5 * 60, 10 * 60, 15 * 60)
 private const val EXTRA_SECONDS = 5 * 60
@@ -90,6 +89,7 @@ fun CookingScreen(
             is UiState.Success -> {
                 CookingContent(
                     steps = s.data.steps,
+                    durations = s.data.durations,
                     stepIndex = stepIndex,
                     timer = timer,
                     onPrevious = viewModel::previousStep,
@@ -110,6 +110,7 @@ fun CookingScreen(
 @Composable
 private fun CookingContent(
     steps: List<RecipeStep>,
+    durations: List<Int?>,
     stepIndex: Int,
     timer: TimerState,
     onPrevious: () -> Unit,
@@ -124,7 +125,7 @@ private fun CookingContent(
 ) {
     val step = steps[stepIndex.coerceIn(0, steps.lastIndex)]
     val isLast = stepIndex >= steps.lastIndex
-    val suggestedSeconds = remember(step) { parseStepDurationSeconds(step.description) }
+    val suggestedSeconds = durations.getOrNull(stepIndex)
     // Новий крок завжди показується з початку, а не з позиції прокрутки попереднього
     val scroll = remember(stepIndex) { ScrollState(0) }
 

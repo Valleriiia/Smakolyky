@@ -50,7 +50,7 @@ fun SearchScreen(
                     OutlinedTextField(
                         value = query,
                         onValueChange = viewModel::onQueryChange,
-                        placeholder = { Text("Пошук рецептів…") },
+                        placeholder = { Text("Пошук рецептів (англійською)…") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )

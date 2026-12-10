@@ -23,9 +23,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -51,6 +53,7 @@ import com.smakolyky.util.YoutubeUtil
 import com.smakolyky.util.areaNameUk
 import com.smakolyky.util.categoryNameUk
 import com.smakolyky.util.scaleMeasure
+import com.smakolyky.util.translateMeasureUnits
 
 private val TABS = listOf("Інгредієнти", "Кроки", "Відео", "Відгуки")
 
@@ -69,13 +72,16 @@ fun RecipeDetailsScreen(
     val state by viewModel.uiState.collectAsState()
     val isFavorite by viewModel.isFavorite.collectAsState()
     val reviewsState by reviewsViewModel.state.collectAsState()
+    val displayed by viewModel.displayedRecipe.collectAsState()
+    val useUkrainian by viewModel.useUkrainian.collectAsState()
+    val translationStatus by viewModel.translationStatus.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text((state as? UiState.Success)?.data?.title ?: "") },
+                title = { Text(displayed?.title ?: (state as? UiState.Success)?.data?.title ?: "") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
@@ -107,7 +113,9 @@ fun RecipeDetailsScreen(
             }
 
             is UiState.Success -> {
-                val recipe = s.data
+                // recipe — це те, що показується (оригінал або переклад), s.data — завжди оригінал
+                val recipe = displayed ?: s.data
+                val isTranslated = recipe !== s.data
                 val baseServings = recipe.servings ?: DEFAULT_SERVINGS
                 var servings by rememberSaveable(recipe.id) { mutableIntStateOf(baseServings) }
                 var reviewScore by rememberSaveable(recipe.id) { mutableIntStateOf(0) }
@@ -135,6 +143,7 @@ fun RecipeDetailsScreen(
                         if (subtitle.isNotEmpty()) {
                             Text(subtitle, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
                         }
+                        TranslationBar(enabled = useUkrainian, status = translationStatus, onToggle = viewModel::setUkrainian)
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -171,8 +180,9 @@ fun RecipeDetailsScreen(
                                 )
                             }
                             items(recipe.ingredients) { ingredient ->
+                                val measure = scaleMeasure(ingredient.measure, factor)
                                 Text(
-                                    "• ${ingredient.name} — ${scaleMeasure(ingredient.measure, factor)}",
+                                    "• ${ingredient.name} — ${if (isTranslated) translateMeasureUnits(measure) else measure}",
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                                 )
                             }
@@ -218,7 +228,7 @@ fun RecipeDetailsScreen(
                                 comment = reviewComment,
                                 onScoreChange = { reviewScore = it },
                                 onCommentChange = { reviewComment = it },
-                                onSubmit = { reviewsViewModel.submit(recipe, reviewScore, reviewComment) },
+                                onSubmit = { reviewsViewModel.submit(s.data, reviewScore, reviewComment) },
                                 onRetry = reviewsViewModel::load,
                                 onLoginRequested = onLoginRequested,
                             )
@@ -257,6 +267,34 @@ private fun ServingsSelector(
                 "Кількість порцій у рецепті не вказана, за основу взято $DEFAULT_SERVINGS",
                 style = MaterialTheme.typography.bodySmall,
             )
+        }
+    }
+}
+
+@Composable
+private fun TranslationBar(
+    enabled: Boolean,
+    status: TranslationStatus,
+    onToggle: (Boolean) -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Українською", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Switch(checked = enabled, onCheckedChange = onToggle)
+        }
+        when (status) {
+            TranslationStatus.Working -> {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text("Перекладаю… Уперше завантажується мовна модель", style = MaterialTheme.typography.bodySmall)
+            }
+
+            is TranslationStatus.Failed -> {
+                Text(status.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
+            TranslationStatus.Idle -> {
+                if (enabled) Text("Машинний переклад, можливі неточності", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

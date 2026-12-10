@@ -5,11 +5,13 @@ import com.smakolyky.data.repository.FavoritesRepositoryImpl
 import com.smakolyky.data.repository.RatingRepositoryImpl
 import com.smakolyky.data.repository.RecipeRepositoryImpl
 import com.smakolyky.data.repository.ShoppingRepositoryImpl
+import com.smakolyky.data.repository.TranslationRepositoryImpl
 import com.smakolyky.domain.repository.AuthRepository
 import com.smakolyky.domain.repository.FavoritesRepository
 import com.smakolyky.domain.repository.RatingRepository
 import com.smakolyky.domain.repository.RecipeRepository
 import com.smakolyky.domain.repository.ShoppingRepository
+import com.smakolyky.domain.repository.TranslationRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -39,4 +41,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindRatingRepository(impl: RatingRepositoryImpl): RatingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTranslationRepository(impl: TranslationRepositoryImpl): TranslationRepository
 }
